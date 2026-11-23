@@ -19,6 +19,7 @@
   -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="/assets/memory-film.css">
+  <link rel="stylesheet" href="/assets/journey-film.css">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -157,7 +158,7 @@
     .anniversary-copy .anniversary-play { color: var(--coral-dark); font-weight: 700; }
     .memory-film { --serif: 'Quicksand', Georgia, serif; font-family: 'Quicksand', sans-serif; }
     .memory-film .film-title { line-height: 1.4; }
-    body:has(.memory-film[open]) { overflow: hidden; }
+    body:has(.memory-film[open], .journey-film[open]) { overflow: hidden; }
     @media (prefers-reduced-motion: reduce) { .anniversary-card { transition: none; } }
 
     /* Timeline */
@@ -682,6 +683,9 @@
             <span class="anniversary-play">▷ Xem thước phim</span>
           </span>
         </button>
+        <button type="button" class="journey-launch" id="journey-launch">
+          <span aria-hidden="true">▶</span> Xem lại cả hành trình
+        </button>
       </div>
     </section>
 
@@ -791,9 +795,39 @@
   </aside>
 
   <div id="toast" class="toast" hidden></div>
+  <dialog class="journey-film" id="journey-film" aria-labelledby="journey-film-title">
+    <header>
+      <h2 id="journey-film-title">Cả hành trình của chúng mình</h2>
+      <button type="button" class="journey-close" aria-label="Đóng phim">×</button>
+    </header>
+    <form class="journey-password-form">
+      <label for="journey-password">Mật khẩu mở phim</label>
+      <input type="password" id="journey-password" name="password" autocomplete="current-password" required maxlength="256" autofocus>
+      <p role="alert"></p>
+      <button type="submit">Mở phim</button>
+    </form>
+    <div class="journey-player" hidden>
+      <div class="journey-stage">
+        <div class="journey-artwork"></div>
+        <div class="journey-label" hidden></div>
+      </div>
+      <div class="journey-controls">
+        <button type="button" class="journey-play" aria-label="Phát phim">▶</button>
+        <input type="range" class="journey-seek" min="0" step="any" value="0" aria-label="Tiến trình phim">
+        <span class="journey-time"></span>
+        <button type="button" class="journey-sound" aria-label="Tắt nhạc phim" aria-pressed="true">♫</button>
+      </div>
+      <p class="journey-credit">
+        <a href="https://www.incompetech.com/music/royalty-free/index.html?isrc=USUAN1100207" target="_blank" rel="noopener">Heartwarming · Kevin MacLeod</a>
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
+      </p>
+    </div>
+    <audio class="journey-soundtrack" src="/assets/journey-heartwarming.mp3" loop preload="none" hidden></audio>
+  </dialog>
 
   <script type="module">
     import { createMemoryFilm } from '/assets/memory-film.js';
+    import { bindJourneyFilm } from '/assets/journey-film.js';
     import { passwordPeek } from '/assets/password-peek.js';
     import { withMontageAssets } from '/assets/montage-data.js';
     import { warmFilmMedia } from '/assets/film-media.js';
@@ -1695,6 +1729,7 @@
 
     // ============== BACKGROUND MUSIC ==============
     const bgMusic = document.getElementById('bg-music');
+    bindJourneyFilm(document.getElementById('journey-launch'), bgMusic, disarmAutoplay, setMusicIcon);
     const musicToggle = document.getElementById('music-toggle');
     const MUSIC_PREF_KEY = 'music_pref_v1';
     let musicPrimed = false;
@@ -1801,7 +1836,9 @@
         setMusicIcon(false);
       } else {
         playMusic().then(ok => {
-          if (!ok) armAutoplayOnFirstGesture();
+          if (!ok && !document.querySelector('#journey-film[open] .journey-player:not([hidden])')) {
+            armAutoplayOnFirstGesture();
+          }
         });
       }
       showFirstRunBannerIfNeeded();

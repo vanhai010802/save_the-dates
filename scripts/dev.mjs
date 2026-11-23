@@ -1,11 +1,61 @@
 import { createServer } from 'node:http';
-import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { createReadStream } from 'node:fs';
+import { readFile, writeFile, mkdir, rename, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
+import { createJourneyHandler } from '../api/journey.js';
 const root = resolve(fileURLToPath(new URL('../',import.meta.url)));
+const journeySamplePath = resolve(root, '.preview/journey-recap.mp4');
 const types = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mp3':'audio/mpeg','.mp4':'video/mp4','.jpg':'image/jpeg','.png':'image/png','.json':'application/json; charset=utf-8'};
+
+async function serveJourneySample(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+  const file = await stat(journeySamplePath).catch(() => null);
+  if (!file?.isFile() || file.size === 0) {
+    res.writeHead(404).end();
+    return;
+  }
+  const size = file.size;
+  let start = 0, end = size - 1;
+  const range = req.headers.range;
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (match?.[1]) {
+      start = Number(match[1]);
+      if (match[2]) end = Math.min(end, Number(match[2]));
+    } else if (match?.[2]) {
+      start = Math.max(0, size - Number(match[2]));
+    } else {
+      start = size;
+    }
+    if (start >= size || end < start) {
+      res.writeHead(416, { 'Content-Range': `bytes */${size}` }).end();
+      return;
+    }
+    res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+  }
+  res.writeHead(range ? 206 : 200, {
+    'Content-Type': 'video/mp4',
+    'Content-Length': end - start + 1,
+    'Accept-Ranges': 'bytes',
+  });
+  if (req.method === 'HEAD') res.end();
+  else {
+    const stream = createReadStream(journeySamplePath, { start, end });
+    stream.on('error', () => res.destroy());
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
+  }
+}
 let snapshot;
+const previewJourney = createJourneyHandler(async () => {
+  snapshot ??= await loadStorySnapshot();
+  return snapshot;
+}, () => 'demo-hanh-trinh');
 async function loadStorySnapshot() {
   try {
     const response=await fetch('https://savethedates.vercel.app/api/data',{signal:AbortSignal.timeout(8000)});
@@ -34,9 +84,18 @@ const uploads=new Map();
 createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
   res.setHeader('Cache-Control','no-store');
+  if (url.pathname === '/__preview/journey-recap.mp4') {
+    await serveJourneySample(req, res);
+    return;
+  }
   if(url.pathname==='/admin' || url.pathname==='/admin.html'){res.writeHead(302,{Location:'/our-story'});res.end();return;}
   if(url.pathname.startsWith('/__preview/media/')){const item=uploads.get(url.pathname);if(!item){res.writeHead(404);res.end();return;}res.setHeader('Content-Type',item.type);res.end(item.body);return;}
   if(url.pathname.startsWith('/api/')){
+    if (url.pathname === '/api/journey') {
+      res.status = code => { res.statusCode = code; return res; };
+      await previewJourney(req, res);
+      return;
+    }
     if (url.pathname === '/api/media' && (req.method === 'GET' || req.method === 'HEAD')) {
       res.writeHead(307, { Location: `https://savethedates.vercel.app/api/media${url.search}` });
       res.end();
@@ -57,7 +116,13 @@ createServer(async(req,res)=>{
     if(url.pathname==='/api/presence'){res.writeHead(410);res.end(JSON.stringify({code:'PRESENCE_NOT_CONFIGURED',retired:true}));return;}
     // Local preview reads the public existing data. It never writes to production.
     if(url.pathname==='/api/data' && req.method==='GET'){
-      try{if(!snapshot)snapshot=await loadStorySnapshot();res.end(JSON.stringify({...snapshot,preview:true}));}catch{res.writeHead(502);res.end(JSON.stringify({error:'Không tải được dữ liệu website hiện tại và chưa có bản sao lưu trên máy.'}));}return;
+      try {
+        if (!snapshot) snapshot = await loadStorySnapshot();
+        res.end(JSON.stringify({ ...snapshot, preview:true }));
+      } catch {
+        res.writeHead(502).end(JSON.stringify({error:'Không tải được dữ liệu website hiện tại và chưa có bản sao lưu trên máy.'}));
+      }
+      return;
     }
     if(req.headers['x-admin-password']!=='demo'){res.writeHead(401);res.end(JSON.stringify({error:'Bản xem thử: dùng mật khẩu demo. Các thay đổi chỉ lưu tạm trên máy.'}));return;}
     if(url.pathname==='/api/auth' && req.method==='POST'){res.end('{"ok":true}');return;}
