@@ -8,6 +8,7 @@ const ALLOWED_KEYS = [
   'person1_name', 'person1_dob', 'person1_avatar_url',
   'person2_name', 'person2_dob', 'person2_avatar_url',
   'anniversary_title', 'anniversary_message', 'anniversary_months',
+  'background_theme',
 ];
 
 export default async function handler(req, res) {
@@ -17,6 +18,9 @@ export default async function handler(req, res) {
     }
     verifyPassword(req);
     const body = await readJsonBody(req);
+    if ('background_theme' in body && !['classic', 'christmas'].includes(body.background_theme)) {
+      throw new HttpError(400, 'Hiệu ứng nền không hợp lệ.');
+    }
 
     const patch = {};
     for (const k of ALLOWED_KEYS) {

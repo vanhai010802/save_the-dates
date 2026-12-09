@@ -1,0 +1,7 @@
+The Christmas tree, deer, gift, snowflake and sparkles artwork is from Microsoft
+Fluent Emoji, used under the included MIT license (LICENSE-Microsoft.txt).
+https://github.com/microsoft/fluentui-emoji/tree/1ffb34c752ecf5d402f04cfb4b392c77f57c54bc
+
+Santa and sleigh 2 by Firkin, from Openclipart (CC0 1.0).
+https://openclipart.org/detail/300003/santa-and-sleigh-2
+https://creativecommons.org/publicdomain/zero/1.0/

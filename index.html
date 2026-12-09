@@ -20,6 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="/assets/memory-film.css">
   <link rel="stylesheet" href="/assets/journey-film.css">
+  <link rel="stylesheet" href="/assets/christmas-effects.css">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -47,7 +48,7 @@
     .script { font-family: 'Dancing Script', cursive; font-weight: 700; }
     section { position: relative; z-index: 1; padding: 80px 24px; }
 
-    .confetti-layer {
+    .background-effects {
       position: fixed; inset: 0; z-index: 0;
       pointer-events: none; overflow: hidden;
     }
@@ -461,6 +462,10 @@
       display: block; font-size: 0.82rem; color: var(--muted);
       font-weight: 600; margin-bottom: 6px;
     }
+    .field select {
+      width: 100%; padding: 10px 12px; border: 1px solid #ffd5e0;
+      border-radius: 10px; background: white; color: var(--ink); font: inherit;
+    }
     .field-row { display: flex; gap: 10px; }
     .field-row > .field { flex: 1; }
     .avatar-preview {
@@ -622,6 +627,7 @@
   </style>
 </head>
 <body>
+  <div class="background-effects" id="background-effects" aria-hidden="true"></div>
 
   <!-- LOADER -->
   <div id="loader" class="loader">
@@ -641,10 +647,10 @@
   <!-- APP -->
   <div id="app" hidden>
     <section class="hero">
-      <span class="deco" style="top: 12%; left: 8%;">🌸</span>
-      <span class="deco" style="top: 18%; right: 10%; animation-delay: 1s;">✨</span>
-      <span class="deco" style="bottom: 22%; left: 12%; animation-delay: 2s;">💕</span>
-      <span class="deco" style="bottom: 18%; right: 9%; animation-delay: 0.5s;">🌟</span>
+      <span class="deco" aria-hidden="true" style="top: 12%; left: 8%;">🌸</span>
+      <span class="deco" aria-hidden="true" style="top: 18%; right: 10%; animation-delay: 1s;">✨</span>
+      <span class="deco" aria-hidden="true" style="bottom: 22%; left: 12%; animation-delay: 2s;">💕</span>
+      <span class="deco" aria-hidden="true" style="bottom: 18%; right: 9%; animation-delay: 0.5s;">🌟</span>
 
       <div class="couple">
         <div class="person">
@@ -831,6 +837,7 @@
     import { withMontageAssets } from '/assets/montage-data.js';
     import { warmFilmMedia } from '/assets/film-media.js';
     import { setOptimizedImageSource } from '/assets/image-delivery.js';
+    import { mountChristmasEffects } from '/assets/christmas-effects.js';
     // ============== STATE ==============
     const state = { config: {}, milestones: [], unlocked: false, unlocked_at: null };
     let sixMonthFilm;
@@ -917,6 +924,7 @@
       }
       const json = await withMontageAssets(await res.json());
       state.config = json.config || {};
+      renderBackgroundEffects();
       state.milestones = Array.isArray(json.milestones) ? json.milestones : [];
       state.unlocked = !!json.unlocked;
       state.unlocked_at = json.unlocked_at || null;
@@ -1239,6 +1247,13 @@
       const c = state.config;
       drawerBody.innerHTML = `
         <div class="field">
+          <label for="cf-background-theme">Hiệu ứng nền</label>
+          <select id="cf-background-theme">
+            <option value="classic">Hoa rơi</option>
+            <option value="christmas">Giáng sinh</option>
+          </select>
+        </div>
+        <div class="field">
           <label>Ngày bắt đầu yêu</label>
           <input type="date" id="cf-start" value="${escapeHtml(c.start_date || '')}">
         </div>
@@ -1277,6 +1292,7 @@
         </div>
         <button class="btn btn-primary" id="cf-save" style="width:100%;margin-top:8px;">Lưu</button>
       `;
+      document.getElementById('cf-background-theme').value = backgroundTheme();
       document.getElementById('cf-p1-file').addEventListener('change', e => previewFile(e.target.files[0], 'cf-p1-preview'));
       document.getElementById('cf-p2-file').addEventListener('change', e => previewFile(e.target.files[0], 'cf-p2-preview'));
       document.getElementById('cf-save').addEventListener('click', saveCouple);
@@ -1291,6 +1307,7 @@
       btn.textContent = 'Đang lưu…';
       try {
         const patch = {
+          background_theme: document.getElementById('cf-background-theme').value,
           start_date: document.getElementById('cf-start').value || '',
           person1_name: document.getElementById('cf-p1-name').value || '',
           person1_dob: document.getElementById('cf-p1-dob').value || '',
@@ -1325,7 +1342,7 @@
         renderHero();
         renderQuote();
         showFirstRunBannerIfNeeded();
-        showToast('Đã lưu thông tin cặp đôi');
+        showToast('Đã lưu cài đặt');
         renderCoupleTab();
       } catch (err) {
         showToast(err.message || 'Lưu thất bại', true);
@@ -1553,21 +1570,29 @@
       }
     }
 
-    // ============== CONFETTI ==============
+    // ============== BACKGROUND EFFECTS ==============
     const confettiColors = ['#ff6b8a', '#ffd97d', '#7de5d0', '#ffb3c6', '#ff9a9e'];
     const confettiEmojis = ['💖', '✨', '🌸', '💕', '🌟', '💘'];
-    function getConfettiLayer() {
-      let layer = document.getElementById('confetti-layer');
-      if (!layer) {
-        layer = document.createElement('div');
-        layer.id = 'confetti-layer';
-        layer.className = 'confetti-layer';
-        document.body.appendChild(layer);
-      }
-      return layer;
+    const backgroundEffects = document.getElementById('background-effects');
+    let stopChristmasEffects;
+    function backgroundTheme() {
+      return state.config.background_theme === 'christmas' ? 'christmas' : 'classic';
     }
-    function spawnConfetti(count) {
-      const layer = getConfettiLayer();
+    function renderBackgroundEffects() {
+      const theme = backgroundTheme();
+      if (backgroundEffects.dataset.theme === theme) return;
+      stopChristmasEffects?.();
+      stopChristmasEffects = undefined;
+      backgroundEffects.replaceChildren();
+      backgroundEffects.dataset.theme = theme;
+      const compact = window.matchMedia('(max-width: 720px)').matches;
+      if (theme === 'christmas') {
+        stopChristmasEffects = mountChristmasEffects(backgroundEffects, compact);
+      } else {
+        spawnConfetti(backgroundEffects, compact ? 20 : 36);
+      }
+    }
+    function spawnConfetti(layer, count) {
       for (let i = 0; i < count; i++) {
         const c = document.createElement('div');
         c.className = 'confetti';
@@ -1587,8 +1612,6 @@
         layer.appendChild(c);
       }
     }
-    // Mobile (≤720px): 20 confetti — desktop: 36.
-    spawnConfetti(window.matchMedia('(max-width: 720px)').matches ? 20 : 36);
 
     // ============== INIT ==============
     // ============== LOCK SCREEN ==============

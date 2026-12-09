@@ -1,0 +1,103 @@
+.christmas-particle {
+  position: absolute;
+  top: -36px;
+  width: var(--size);
+  height: var(--size);
+  opacity: .82;
+  animation: christmas-fall var(--duration) linear var(--delay) infinite;
+}
+
+.christmas-snowflake {
+  filter: saturate(.38) brightness(1.25);
+  opacity: .53;
+}
+
+.christmas-snow-dot {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 3px #82a5c788;
+  opacity: .84;
+}
+
+#background-effects[data-theme="christmas"] ~ #app .hero .deco {
+  display: none;
+}
+
+@keyframes christmas-fall {
+  from { transform: translate(0, 0) rotate(0); }
+  to { transform: translate(var(--drift), calc(100dvh + 72px)) rotate(var(--spin)); }
+}
+
+.christmas-sleigh {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  width: min(clamp(168px, 23vw, 286px), 65vw);
+  pointer-events: none;
+}
+
+.christmas-sleigh-art {
+  position: relative;
+  aspect-ratio: 100 / 46;
+}
+
+.christmas-sleigh[data-direction="right"] .christmas-sleigh-art {
+  transform: scaleX(-1);
+}
+
+.christmas-reins, .christmas-sleigh-deer, .christmas-sleigh-santa {
+  position: absolute;
+}
+
+.christmas-reins {
+  inset: 0;
+  width: 100%;
+}
+
+.christmas-sleigh-deer {
+  top: 4%;
+  left: 0;
+  width: 43%;
+  transform-origin: 31% 43%;
+  animation: christmas-gallop .38s ease-in-out infinite alternate;
+  filter: drop-shadow(0 3px 3px #8c5d5738);
+}
+
+.christmas-sleigh-santa {
+  bottom: 4%;
+  right: 5%;
+  width: 49%;
+  animation: christmas-bob .76s ease-in-out infinite alternate;
+  filter: drop-shadow(0 3px 4px #8c335840);
+}
+
+.christmas-sleigh-trail span {
+  position: absolute;
+  right: 7%;
+  bottom: 20%;
+  width: 5px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffd885;
+  box-shadow: 0 0 6px #f0a450;
+  animation: christmas-spark-trail 1.1s ease-out infinite;
+}
+
+.christmas-sleigh-trail span:nth-child(2) { bottom: 13%; animation-delay: -.3s; }
+.christmas-sleigh-trail span:nth-child(3) { bottom: 24%; animation-delay: -.6s; }
+.christmas-sleigh-trail span:nth-child(4) { bottom: 9%; animation-delay: -.9s; }
+
+@keyframes christmas-spark-trail {
+  from { transform: translateX(0) scale(.9); opacity: .9; }
+  to { transform: translateX(13px) scale(.2); opacity: 0; }
+}
+
+@keyframes christmas-bob {
+  to { transform: translateY(-3%) rotate(-2deg); }
+}
+
+@keyframes christmas-gallop {
+  from { transform: translateY(1%) rotate(-4deg); }
+  to { transform: translateY(-3%) rotate(4deg); }
+}
