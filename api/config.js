@@ -2,6 +2,7 @@ import {
   verifyPassword, readData, writeData, readJsonBody,
   sendJson, handleError, HttpError,
 } from './_lib.js';
+import { requireSiteSession } from './_site-access.js';
 
 const ALLOWED_KEYS = [
   'start_date',
@@ -13,6 +14,7 @@ const ALLOWED_KEYS = [
 
 export default async function handler(req, res) {
   try {
+    await requireSiteSession(req);
     if (req.method !== 'POST') {
       throw new HttpError(405, 'Method not allowed');
     }

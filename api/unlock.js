@@ -2,9 +2,11 @@ import {
   verifyPassword, readData, writeData,
   sendJson, handleError, HttpError,
 } from './_lib.js';
+import { requireSiteSession } from './_site-access.js';
 
 export default async function handler(req, res) {
   try {
+    await requireSiteSession(req);
     if (req.method === 'POST') {
       // Mở khóa, không cần auth. Luôn refresh unlocked_at = now để counter
       // bắt đầu lại từ 0 mỗi lần qua flow lock screen.

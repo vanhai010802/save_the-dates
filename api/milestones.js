@@ -8,6 +8,7 @@ import {
   writeData,
 } from './_lib.js';
 import { deleteR2Prefix, isR2MediaURL } from './_r2.js';
+import { requireSiteSession } from './_site-access.js';
 
 function sanitizeMilestone(input) {
   const id = String(input.id || '').trim();
@@ -35,6 +36,7 @@ function sanitizeMilestone(input) {
 
 export default async function handler(req, res) {
   try {
+    await requireSiteSession(req);
     verifyPassword(req);
 
     if (req.method === 'POST') {

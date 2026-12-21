@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { handleError, HttpError, readData, readJsonBody, sendJson } from './_lib.js';
+import { requireSiteSession } from './_site-access.js';
 
 export function createJourneyHandler(loadStory = readData, getPassword = () => process.env.JOURNEY_PASSWORD) {
   return async function handler(req, res) {
@@ -22,4 +23,9 @@ export function createJourneyHandler(loadStory = readData, getPassword = () => p
   };
 }
 
-export default createJourneyHandler();
+const journeyHandler = createJourneyHandler();
+export default async function handler(req, res) {
+  try { await requireSiteSession(req); }
+  catch (error) { handleError(res, error); return; }
+  return journeyHandler(req, res);
+}

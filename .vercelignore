@@ -2,6 +2,7 @@
 .vercel/
 .preview/
 .env*
+.site-access.local.txt
 sao_luu/
 node_modules/
 tests/

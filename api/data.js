@@ -1,8 +1,11 @@
 import { readData, sendJson, handleError, HttpError } from './_lib.js';
+import { requireSiteSession } from './_site-access.js';
 import recoveryStory from '../assets/recovery-story.json' with { type: 'json' };
 
 export default async function handler(req, res) {
   try {
+    await requireSiteSession(req);
+    res.setHeader('Cache-Control', 'private, no-store');
     if (req.method !== 'GET') {
       throw new HttpError(405, 'Method not allowed');
     }

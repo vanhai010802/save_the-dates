@@ -1,10 +1,12 @@
 import { createCakeStore, verifyCakePassword } from './_cake.js';
 import { readJsonBody, sendJson, handleError, HttpError } from './_lib.js';
+import { requireSiteSession } from './_site-access.js';
 const store=createCakeStore();
 
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','no-store');
   try{
+    await requireSiteSession(req);
     if(req.method!=='POST')throw new HttpError(405,'Method not allowed');
     const body=await readJsonBody(req);
     if(body.action==='reset'){

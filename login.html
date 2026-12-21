@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Một góc riêng của chúng mình</title>
+  <link rel="stylesheet" href="/assets/login.css">
+  <script type="module" src="/assets/login.js"></script>
+</head>
+<body>
+  <main class="login-card">
+    <span class="login-heart" aria-hidden="true">♡</span>
+    <p class="login-eyebrow">CHỈ DÀNH CHO CHÚNG MÌNH</p>
+    <h1>Một góc riêng,<br>giữ những yêu thương.</h1>
+    <p class="login-description">Nhập mật khẩu để mở những kỷ niệm của đôi mình.</p>
+    <form id="site-login">
+      <label for="site-password">Mật khẩu vào trang</label>
+      <div class="password-field">
+        <input id="site-password" type="password" name="password" required maxlength="1024" autocomplete="current-password" autocapitalize="none" spellcheck="false" aria-describedby="login-error">
+        <span class="password-preview" id="site-password-preview" aria-hidden="true" hidden><span></span></span>
+      </div>
+      <p id="login-error" role="alert"></p>
+      <button type="submit" id="login-submit">Mở chiếc hộp kỷ niệm <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="login-note">Những điều nhỏ bé, chỉ mình biết với nhau.</p>
+  </main>
+</body>
+</html>

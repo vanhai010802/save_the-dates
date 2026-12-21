@@ -3,6 +3,7 @@ import {
   readJsonBody, sendJson, handleError, HttpError, verifyPassword,
 } from './_lib.js';
 import { createR2Upload, isMediaKey, isMediaType, MAX_MEDIA_BYTES, r2Storage } from './_r2.js';
+import { requireSiteSession } from './_site-access.js';
 
 export default async function handler(req, res) {
   try {
@@ -12,6 +13,7 @@ export default async function handler(req, res) {
     const body = await readJsonBody(req);
 
     if (body?.action === 'prepare') {
+      await requireSiteSession(req);
       verifyPassword(req);
       res.setHeader('Cache-Control', 'no-store');
       const r2 = r2Storage();
@@ -28,6 +30,7 @@ export default async function handler(req, res) {
       body,
       request: req,
       onBeforeGenerateToken: async (pathname, clientPayload, _multipart) => {
+        await requireSiteSession(req);
         verifyPassword({ headers: { 'x-admin-password': clientPayload } });
         if (r2Storage()) throw new HttpError(409, 'Kho upload đã chuyển sang R2. Hãy tải lại trang.');
         if (!/^(avatars\/|milestones\/)/.test(pathname)) {

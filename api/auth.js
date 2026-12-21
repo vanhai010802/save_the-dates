@@ -1,7 +1,9 @@
 import { verifyPassword, sendJson, handleError, HttpError } from './_lib.js';
+import { requireSiteSession } from './_site-access.js';
 
 export default async function handler(req, res) {
   try {
+    await requireSiteSession(req);
     if (req.method !== 'POST') {
       throw new HttpError(405, 'Method not allowed');
     }

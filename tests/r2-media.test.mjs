@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import upload from '../api/blob-upload.js';
 import media from '../api/media.js';
 import { isR2MediaURL, MAX_MEDIA_BYTES } from '../api/_r2.js';
+import { hashSitePassword, issueSiteSession } from '../server/site-session.js';
+
+let viewerCookie;
 
 async function request(handler, overrides) {
   const result = { headers: {} };
-  await handler({ method: 'POST', headers: { 'x-admin-password': 'test-password' }, ...overrides }, {
+  await handler({ method: 'POST', headers: { 'x-admin-password': 'test-password', cookie:viewerCookie }, ...overrides }, {
     status(code) { result.status = code; return this; },
     setHeader(name, value) { result.headers[name] = value; return this; },
     end(body) { result.body = body ? JSON.parse(body) : undefined; },
@@ -16,6 +19,8 @@ async function request(handler, overrides) {
 
 test('R2 upload requires admin and signs the exact type, size, and a unique key', async t => {
   const env = {
+    SITE_PASSWORD_HASH: await hashSitePassword('test-only-viewer-password'),
+    SITE_SESSION_SECRET: 'test-only-session-key-with-at-least-32-bytes',
     ADMIN_PASSWORD: 'test-password',
     R2_ACCOUNT_ID: 'a'.repeat(32),
     R2_BUCKET: 'test-bucket',
@@ -33,6 +38,9 @@ test('R2 upload requires admin and signs the exact type, size, and a unique key'
   const body = { action: 'prepare', pathname: 'milestones/123/photo.jpg', contentType: 'image/jpeg', size: 1000 };
   for (const name of Object.keys(env)) delete process.env[name];
   process.env.ADMIN_PASSWORD = env.ADMIN_PASSWORD;
+  process.env.SITE_PASSWORD_HASH = env.SITE_PASSWORD_HASH;
+  process.env.SITE_SESSION_SECRET = env.SITE_SESSION_SECRET;
+  viewerCookie = `story_session=${await issueSiteSession()}`;
   assert.deepEqual((await request(upload, { body })).body, { provider: 'vercel' });
   Object.assign(process.env, env);
   assert.equal((await request(upload, { body, headers: {} })).status, 401);

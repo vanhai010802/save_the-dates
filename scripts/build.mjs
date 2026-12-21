@@ -10,9 +10,9 @@ async function filesUnder(directory) {
 }
 
 export async function buildSite(root = fileURLToPath(new URL('../', import.meta.url))) {
-  const pages = ['index.html', 'anniversary.html'].map(page => join(root, page));
+  const pages = ['index.html', 'anniversary.html', 'login.html'].map(page => join(root, page));
   const assets = await filesUnder(join(root, 'assets'));
-  const inputs = [...pages, ...assets, ...await filesUnder(join(root, 'api')), join(root, 'vercel.json'), join(root, 'scripts/build.mjs')].sort();
+  const inputs = [...pages, ...assets, ...await filesUnder(join(root, 'api')), ...await filesUnder(join(root, 'server')), join(root, 'middleware.js'), join(root, 'vercel.json'), join(root, 'scripts/build.mjs')].sort();
   const hash = createHash('sha256');
   for (const file of inputs) hash.update(relative(root, file).replaceAll('\\', '/')).update('\0').update(await readFile(file)).update('\0');
   const version = hash.digest('hex').slice(0, 16);
