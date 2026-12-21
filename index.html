@@ -760,7 +760,7 @@
   <!-- Admin floating button -->
   <button class="admin-fab" id="admin-fab" aria-label="Quản lý" hidden>✏️</button>
   <button class="music-toggle" id="music-toggle" aria-label="Bật/tắt nhạc" hidden>🔊</button>
-  <audio id="bg-music" src="/assets/music.mp3" loop preload="auto" hidden></audio>
+  <audio id="bg-music" src="/assets/music.mp3" loop preload="none" hidden></audio>
 
   <!-- First-run banner -->
   <div class="first-run-banner" id="first-run-banner" hidden>
@@ -838,7 +838,6 @@
     import { bindJourneyFilm } from '/assets/journey-film.js';
     import { passwordPeek } from '/assets/password-peek.js';
     import { withMontageAssets } from '/assets/montage-data.js';
-    import { warmFilmMedia } from '/assets/film-media.js';
     import { setOptimizedImageSource } from '/assets/image-delivery.js';
     import { mountChristmasEffects } from '/assets/christmas-effects.js';
     // ============== STATE ==============
@@ -931,7 +930,6 @@
       state.milestones = Array.isArray(json.milestones) ? json.milestones : [];
       state.unlocked = !!json.unlocked;
       state.unlocked_at = json.unlocked_at || null;
-      warmFilmMedia(state);
     }
 
     // ============== ADMIN AUTH ==============
@@ -1026,8 +1024,7 @@
     function setAvatar(imgId, url) {
       const img = document.getElementById(imgId);
       if (!url) { img.src = defaultAvatar(); return; }
-      img.src = url;
-      img.onerror = () => { img.onerror = null; img.src = defaultAvatar(); };
+      setOptimizedImageSource(img, url, 320, () => { img.src = defaultAvatar(); });
     }
     function renderQuote() {
       const lastWord = s => (String(s || '').trim().split(/\s+/).pop() || '').toUpperCase();
@@ -1104,7 +1101,7 @@
           img.alt = '';
           img.loading = 'lazy';
           if(m.type === 'video')img.src=defaultVideoThumb();
-          else setOptimizedImageSource(img,m.url,640,()=>{img.src=defaultAvatar();});
+          else setOptimizedImageSource(img,m.url,320,()=>{img.src=defaultAvatar();});
           btn.appendChild(img);
           if (m.type === 'video') {
             const play = document.createElement('span');
@@ -1592,7 +1589,7 @@
       if (theme === 'christmas') {
         stopChristmasEffects = mountChristmasEffects(backgroundEffects, compact);
       } else {
-        spawnConfetti(backgroundEffects, compact ? 20 : 36);
+        spawnConfetti(backgroundEffects, compact ? 8 : 20);
       }
     }
     function spawnConfetti(layer, count) {

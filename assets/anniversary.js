@@ -1,6 +1,5 @@
 import { createMemoryFilm } from './memory-film.js';
 import { withMontageAssets } from './montage-data.js';
-import { warmFilmMedia } from './film-media.js';
 import { setOptimizedImageSource } from './image-delivery.js';
 const $ = id => document.getElementById(id);
 const state = { config: {}, milestones: [] };
@@ -47,7 +46,7 @@ function renderConfig() {
   $('couple-avatars').replaceChildren();
   ['person1','person2'].forEach((key,i) => {
     const url = safeMedia(c[`${key}_avatar_url`]);
-    if (url) { const img = element('img'); img.src = url; img.alt = c[`${key}_name`] || `Người thương ${i+1}`; $('couple-avatars').append(img); }
+    if (url) { const img = element('img'); setOptimizedImageSource(img, url, 320); img.alt = c[`${key}_name`] || `Người thương ${i+1}`; $('couple-avatars').append(img); }
     else $('couple-avatars').append(element('span','',(c[`${key}_name`] || (i ? 'Y' : 'H')).slice(0,1)));
   });
 }
@@ -61,7 +60,7 @@ function renderMemories() {
     const frame = element('div','memory-image'); const media = memory.media?.find(m => safeMedia(m.url));
     if (media) {
       const image = element(media.type === 'video' ? 'video' : 'img');
-      if (media.type === 'video') { image.src=safeMedia(media.url);image.muted = true; image.preload = 'metadata'; image.setAttribute('playsinline',''); }
+      if (media.type === 'video') { image.src=safeMedia(media.url);image.muted = true; image.preload = 'none'; image.setAttribute('playsinline',''); }
       else { image.alt = memory.title || 'Khoảnh khắc của chúng mình'; image.loading = 'lazy'; setOptimizedImageSource(image,safeMedia(media.url),640,()=>image.replaceWith(element('div','memory-placeholder','♡'))); }
       frame.append(image);
       frame.append(element('span','image-count', `${media.type === 'video' ? '▷ ' : '▧ '}${memory.media.length}`));
@@ -109,7 +108,7 @@ async function load() {
     [['all','Tất cả kỷ niệm'],...months.map(m=>[m,`Tháng ${Number(m.slice(5))}${new Set(months.map(x=>x.slice(0,4))).size > 1 ? `/${m.slice(0,4)}` : ''}`])].forEach(([value,label])=>{
       const button = element('button', value === selectedMonth ? 'selected' : '', label); button.dataset.month = value; button.setAttribute('aria-pressed',String(value===selectedMonth));
       button.addEventListener('click',()=>{selectedMonth=value;filters.querySelectorAll('button').forEach(b=>{b.classList.toggle('selected',b===button);b.setAttribute('aria-pressed',String(b===button));});renderMemories();}); filters.append(button);
-    }); renderMemories(); dataReady = true;warmFilmMedia(state);
+    }); renderMemories(); dataReady = true;
   } catch {
     $('data-status').replaceChildren(document.createTextNode('Chưa mở được chiếc hộp kỷ niệm. '));
     const retry = element('button','','Thử lại'); retry.addEventListener('click',load); $('data-status').append(retry);

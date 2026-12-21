@@ -20,7 +20,8 @@
     "@vercel/blob": "^0.27.0",
     "@vercel/blob-state": "npm:@vercel/blob@^2.4.0",
     "@vercel/functions": "^4.0.6",
-    "jose": "^6.3.1"
+    "jose": "^6.3.1",
+    "sharp": "^0.34.5"
   },
   "devDependencies": {
     "esbuild": "^0.28.0"

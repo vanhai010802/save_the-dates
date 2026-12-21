@@ -13,9 +13,9 @@ const sleighArt = `
 const randomBetween = (min, max) => min + Math.random() * (max - min);
 
 export function mountChristmasEffects(layer, compact) {
-  const snowCount = compact ? 30 : 52;
+  const snowCount = compact ? 10 : 26;
   const decorations = compact
-    ? ['tree', 'tree', 'deer', 'deer', 'gift', 'sparkles']
+    ? ['tree', 'deer', 'gift', 'sparkles']
     : ['tree', 'tree', 'tree', 'tree', 'deer', 'deer', 'gift', 'gift', 'sparkles', 'sparkles'];
   const particles = document.createDocumentFragment();
   for (let i = 0; i < snowCount + decorations.length; i++) {
