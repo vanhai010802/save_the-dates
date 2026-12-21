@@ -186,6 +186,31 @@
     .tl-card:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); }
     .tl-item:nth-child(odd) .tl-card { grid-column: 1; text-align: right; margin-right: 8px; }
     .tl-item:nth-child(even) .tl-card { grid-column: 3; margin-left: 8px; }
+    .tl-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tl-item:nth-child(odd) .tl-meta { flex-direction: row-reverse; }
+    .love-day {
+      display: inline-grid; place-items: center; position: relative; isolation: isolate;
+      min-width: 31px; padding: 4px 10px; border-radius: 99px;
+      color: #a52b52; font-size: .82rem; line-height: 1.25; font-weight: 800;
+      font-variant-numeric: tabular-nums; background: linear-gradient(115deg,#fff0ed,#ffdae6);
+      box-shadow: inset 0 0 0 1px #f677942e;
+    }
+    .love-day[data-level="1"] { background: linear-gradient(115deg,#ffe6bf,#ffbad0); color: #8b214b; }
+    .love-day[data-level="2"] { background: linear-gradient(115deg,#ffc7d9,#e6c6ff); color: #792157; }
+    .love-day[data-level="3"] { background: linear-gradient(115deg,#d32b60,#993ba4); }
+    .love-day[data-level="4"] { background: linear-gradient(115deg,#ad2c7e,#693cb3,#3664aa); }
+    .love-day[data-level="5"] { background: linear-gradient(115deg,#822b68,#502887,#a43767); outline: 1px solid #efbc65; }
+    .love-day[data-level]:is([data-level="3"],[data-level="4"],[data-level="5"]) {
+      color: white; box-shadow: 0 3px 9px #be3c8738, inset 0 1px 1px #ffffff70;
+    }
+    .love-day::before {
+      content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1;
+      background: linear-gradient(115deg, transparent 30%, #fff6 48%, transparent 66%);
+      background-size: 300% 100%; background-position: 100% 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .tl-card:is(:hover,:focus-within) .love-day::before { transition: background-position .85s ease; background-position: 0 0; }
+    }
     .tl-date { color: var(--coral); font-weight: 700; font-size: 0.88rem; letter-spacing: 0.5px; }
     .tl-title { font-size: 1.2rem; font-weight: 600; margin: 6px 0 8px; }
     .tl-desc { font-size: 0.95rem; opacity: 0.75; line-height: 1.55; }
@@ -315,6 +340,7 @@
     @media (max-width: 720px) {
       .timeline::before { left: 24px; }
       .tl-item { grid-template-columns: 48px 1fr; gap: 16px; }
+      .tl-item:nth-child(odd) .tl-meta { flex-direction: row; }
       .tl-dot { grid-column: 1; margin: 0; }
       .tl-item .tl-card,
       .tl-item:nth-child(odd) .tl-card,
@@ -1065,6 +1091,8 @@
       document.getElementById('seconds').textContent = String(s).padStart(2, '0');
     }
 
+    import { loveDay } from '/assets/love-day.js';
+
     function renderTimeline() {
       const container = document.getElementById('timeline');
       const empty = document.getElementById('timeline-empty');
@@ -1074,13 +1102,21 @@
       if (sorted.length === 0) { empty.hidden = false; return; }
       empty.hidden = true;
 
+      const unlocked = Date.parse(state.unlocked_at);
+      const start = state.config.start_date || (Number.isFinite(unlocked)
+        ? new Date(unlocked + 7 * 3600000).toISOString().slice(0, 10) : '');
       for (const ms of sorted) {
         const item = document.createElement('div');
         item.className = 'tl-item';
         const card = document.createElement('div');
         card.className = 'tl-card';
+        const day = loveDay(start, ms.date);
+        const level = [30, 100, 150, 200, 365].filter(n => day >= n).length;
         card.innerHTML = `
-          <div class="tl-date">${escapeHtml(formatDateLong(ms.date))}</div>
+          <div class="tl-meta">
+            <div class="tl-date">${escapeHtml(formatDateLong(ms.date))}</div>
+            ${day ? `<span class="love-day" data-level="${level}">${day}</span>` : ''}
+          </div>
           <div class="tl-title">${escapeHtml(ms.emoji || '💕')} ${escapeHtml(ms.title || '')}</div>
           <div class="tl-desc">${escapeHtml(ms.description || '')}</div>
           <div class="gallery"></div>`;
