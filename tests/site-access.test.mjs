@@ -11,16 +11,16 @@ import milestones from '../api/milestones.js';
 import media from '../api/media.js';
 import journey from '../api/journey.js';
 import upload from '../api/blob-upload.js';
-import { hashSitePassword, checkSitePassword, issueSiteSession, verifySiteSession, siteCookie, safeReturnPath, SESSION_SECONDS } from '../server/site-session.js';
+import { checkSitePassword, issueSiteSession, verifySiteSession, siteCookie, safeReturnPath, SESSION_SECONDS } from '../server/site-session.js';
 import { siteLoginLimit } from '../server/site-rate-limit.js';
 
 const password = 'test-only-viewer-password';
-const envKeys = ['SITE_PASSWORD_HASH','SITE_SESSION_SECRET','VERCEL','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','KV_REST_API_URL','KV_REST_API_TOKEN'];
+const envKeys = ['LOGIN_KEY','SITE_SESSION_SECRET','VERCEL','UPSTASH_REDIS_REST_URL','UPSTASH_REDIS_REST_TOKEN','KV_REST_API_URL','KV_REST_API_TOKEN'];
 const saved = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
 let token;
 before(async () => {
   envKeys.forEach(key => delete process.env[key]);
-  process.env.SITE_PASSWORD_HASH = await hashSitePassword(password);
+  process.env.LOGIN_KEY = password;
   process.env.SITE_SESSION_SECRET = 'test-only-signing-secret-at-least-32-bytes';
   token = await issueSiteSession();
 });
@@ -38,14 +38,14 @@ const loginRequest = (method = 'POST', body = {password}) => ({
   headers:{host:'localhost', origin:'http://localhost', 'content-type':'application/json'},
 });
 
-test('password is verified by server hash; signed sessions expire and rotate with credentials', async () => {
+test('password is verified by LOGIN_KEY; signed sessions expire and rotate with credentials', async () => {
   assert.equal(await checkSitePassword(password), true);
   assert.equal(await checkSitePassword('wrong'), false);
   assert.equal(await verifySiteSession(`__Host-story_session=${token}`), true);
   assert.equal(await verifySiteSession(`story_session=${token}`), false, 'production ignores insecure cookie name');
   assert.equal(await verifySiteSession(`__Host-story_session=${token}; __Host-story_session=duplicate`), false);
   assert.equal(await verifySiteSession(`__Host-story_session=${token}`, true, process.env, Date.now() + (SESSION_SECONDS + 1) * 1000), false);
-  const changed = {...process.env, SITE_PASSWORD_HASH:await hashSitePassword('changed')};
+  const changed = {...process.env, LOGIN_KEY:'changed'};
   assert.equal(await verifySiteSession(`__Host-story_session=${token}`, true, changed), false, 'password rotation revokes old sessions');
   const wrongAudience = await new SignJWT({credentialVersion:'test'}).setProtectedHeader({alg:'HS256'})
     .setIssuer('save-the-dates').setAudience('other-app').setIssuedAt().setExpirationTime('1h')
@@ -78,15 +78,15 @@ test('anonymous page, API, raw media, backup JSON and image optimizer requests a
 });
 
 test('missing server configuration fails closed, with no automatic public fallback', async () => {
-  const hash = process.env.SITE_PASSWORD_HASH;
+  const savedKey = process.env.LOGIN_KEY;
   try {
-    delete process.env.SITE_PASSWORD_HASH;
+    delete process.env.LOGIN_KEY;
     const res = await middleware(new Request('https://story.test/assets/recovery-story.json'));
     assert.equal(res.status, 503);
     const auth = response(); await login(loginRequest(), auth);
     assert.equal(auth.statusCode, 503);
     assert.equal(auth.headers['set-cookie'], undefined);
-  } finally { process.env.SITE_PASSWORD_HASH = hash; }
+  } finally { process.env.LOGIN_KEY = savedKey; }
 });
 
 test('data, unlock and admin APIs independently require a viewer session before any data/storage operation', async () => {

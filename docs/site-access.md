@@ -5,10 +5,10 @@
 Use server-only **Secret environment variables on Vercel**. Local development
 loads the same two variable names from `.env.local`. The browser sends an entered
 password over HTTPS to the server and receives an HttpOnly session cookie; it
-never receives the stored password hash or signing secret.
+never receives the configured password or signing secret.
 
-1. Generate a separate viewer password with `npm run access:setup`.
-2. Keep `SITE_PASSWORD_HASH` and `SITE_SESSION_SECRET` in `.env.local` locally,
+1. Set `LOGIN_KEY` to the exact viewer password. Use a separate random signing secret of at least 32 bytes.
+2. Keep `LOGIN_KEY` and `SITE_SESSION_SECRET` in `.env.local` locally,
    and in the existing Vercel project's Production/Preview environment settings.
 3. Protect HTML, API, bundled media, backup JSON, and image optimizer requests
    with the root `middleware.js`. Each data/admin API also checks the session.
@@ -23,12 +23,12 @@ Routing middleware runs before static resources and supports session checks:
 
 ## Files and credentials
 
-- `.env.local`: server-only scrypt password hash and random signing secret.
+- `.env.local`: server-only viewer password and random signing secret.
 - `.site-access.local.txt`: the generated password, for the owner to read locally.
 - Both files are excluded by `.gitignore` and `.vercelignore`. The build copies
   only the three HTML pages and `assets/` to `public/`; server modules stay out.
 - `npm run access:setup` preserves existing credentials. To intentionally change
-  the password, run `npm run access:setup -- --rotate`. Updating either the hash
+  the password, run `npm run access:setup -- --rotate`. Updating either the password
   or the signing secret revokes existing sessions after redeployment.
 - The viewer password grants viewing only. Administration still additionally
   requires the existing `ADMIN_PASSWORD`.
@@ -90,7 +90,7 @@ from `origin/main` at `ba76508` so the newer R2 storage, journey film and
 Christmas theme were retained. The password work was then reapplied to that
 code and conflicts resolved. A safety stash retains the pre-sync changes.
 
-`SITE_PASSWORD_HASH` and `SITE_SESSION_SECRET` exist as `sensitive` (Secret)
+Before the migration to `LOGIN_KEY`, `SITE_PASSWORD_HASH` and `SITE_SESSION_SECRET` existed as `sensitive` (Secret)
 variables for both Production and Preview. The preview uses a separate hash
 salt/signing key and an isolated admin password; existing Production admin,
 journey and storage credentials were not changed. Variable values were never

@@ -1,31 +1,24 @@
-import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 import { SignJWT, jwtVerify } from 'jose';
 
-const scrypt = promisify(scryptCallback);
 export const SESSION_SECONDS = 8 * 60 * 60;
 const issuer = 'save-the-dates', audience = 'story-viewer';
 
 export function siteCredentials(env = process.env) {
-  const hash = env.SITE_PASSWORD_HASH || '', secret = env.SITE_SESSION_SECRET || '';
-  if (!/^scrypt:[a-f0-9]{32}:[a-f0-9]{128}$/.test(hash) || Buffer.byteLength(secret) < 32) {
+  const login = env.LOGIN_KEY || '', secret = env.SITE_SESSION_SECRET || '';
+  if (!login.trim() || Buffer.byteLength(login) > 1024 || Buffer.byteLength(secret) < 32) {
     throw new Error('SITE_ACCESS_NOT_CONFIGURED');
   }
-  return { hash, key: new TextEncoder().encode(secret), version: createHash('sha256').update(hash).digest('hex') };
-}
-
-export async function hashSitePassword(password) {
-  const salt = randomBytes(16).toString('hex');
-  const derived = await scrypt(password, salt, 64);
-  return `scrypt:${salt}:${derived.toString('hex')}`;
+  // Bind sessions to the current login without exposing a password digest in the JWT.
+  const version = createHmac('sha256', secret).update(login).digest('hex');
+  return { key: new TextEncoder().encode(secret), version };
 }
 
 export async function checkSitePassword(password, env = process.env) {
-  const { hash } = siteCredentials(env);
+  siteCredentials(env);
   if (typeof password !== 'string' || !password || Buffer.byteLength(password) > 1024) return false;
-  const [, salt, expected] = hash.split(':');
-  const actual = await scrypt(password, salt, 64);
-  return timingSafeEqual(actual, Buffer.from(expected, 'hex'));
+  const actual = Buffer.from(password), expected = Buffer.from(env.LOGIN_KEY);
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
 export async function issueSiteSession(env = process.env, now = Date.now()) {
