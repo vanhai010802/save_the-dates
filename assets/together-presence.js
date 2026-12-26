@@ -20,23 +20,23 @@ export function startAnniversaryCake(getData) {
   controls.querySelector('.together-replay').addEventListener('click',()=>void celebration.open());
 
   const reset=document.createElement('dialog');reset.className='cake-reset-dialog';
-  reset.innerHTML='<form><h2>Reset bánh kem</h2><p>Cho phép bánh kem tự mở một lần nữa, chung cho tất cả thiết bị.</p><label for="cake-reset-password">Mật khẩu reset</label><input id="cake-reset-password" type="password" autocomplete="current-password" required><p class="cake-reset-error" role="alert"></p><div><button type="button" class="cake-reset-cancel">Hủy</button><button type="submit">Xác nhận reset</button></div></form>';
+  reset.innerHTML='<form><h2>Reset bánh kem</h2><p>Cho phép bánh kem tự mở một lần nữa, chung cho tất cả thiết bị.</p><p class="cake-reset-error" role="alert"></p><div><button type="button" class="cake-reset-cancel">Hủy</button><button type="submit">Xác nhận reset</button></div></form>';
   document.body.append(reset);
-  const input=reset.querySelector('input'),error=reset.querySelector('.cake-reset-error'),submit=reset.querySelector('[type=submit]');
-  function openReset(){error.textContent='';input.value='';reset.showModal();input.focus();}
+  const error=reset.querySelector('.cake-reset-error'),submit=reset.querySelector('[type=submit]');
+  function openReset(){error.textContent='';reset.showModal();}
   controls.querySelector('.cake-reset').addEventListener('click',openReset);
   reset.querySelector('.cake-reset-cancel').addEventListener('click',()=>reset.close());
   window.addEventListener('bk-reset',openReset);
   reset.querySelector('form').addEventListener('submit',async event=>{
     event.preventDefault();submit.disabled=true;error.textContent='';
     try{
-      const response=await fetch('/api/cake',{method:'POST',headers:{'content-type':'application/json','x-cake-password':input.value},body:JSON.stringify({action:'reset'}),signal:AbortSignal.timeout(10000)});
+      const response=await fetch('/api/cake',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'reset'}),signal:AbortSignal.timeout(10000)});
       const result=await response.json();
       if(!response.ok)throw Error(result.error || 'Chưa reset được bánh kem.');
       reset.close();
       status.textContent='Đã reset. Tải lại trang: chỉ máy vào đầu tiên sẽ tự mở bánh kem.';
     }catch(cause){error.textContent=cause.message;}
-    finally{input.value='';submit.disabled=false;}
+    finally{submit.disabled=false;}
   });
   // Exactly one claim per page load; no heartbeat, polling, beacon or local-only
   // fallback that could accidentally show the cake on every device.

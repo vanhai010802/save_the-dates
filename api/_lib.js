@@ -1,5 +1,4 @@
 import { put, list, del } from '@vercel/blob';
-import { timingSafeEqual } from 'node:crypto';
 import { redisConfigured, redisCommand, redisKey } from './_redis.js';
 
 // Mỗi write data sinh 1 pathname random (data-<hash>.json) thay vì cố định
@@ -17,19 +16,6 @@ export class HttpError extends Error {
     super(message);
     this.status = status;
     this.code = code;
-  }
-}
-
-export function verifyPassword(req) {
-  const provided = req.headers['x-admin-password'] || '';
-  const expected = process.env.ADMIN_PASSWORD || '';
-  if (!expected) {
-    throw new HttpError(500, 'Server chưa cấu hình ADMIN_PASSWORD');
-  }
-  const a = Buffer.from(String(provided));
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) {
-    throw new HttpError(401, 'Sai mật khẩu');
   }
 }
 

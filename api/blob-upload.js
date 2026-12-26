@@ -1,6 +1,6 @@
 import { handleUpload } from '@vercel/blob/client';
 import {
-  readJsonBody, sendJson, handleError, HttpError, verifyPassword,
+  readJsonBody, sendJson, handleError, HttpError,
 } from './_lib.js';
 import { createR2Upload, isMediaKey, isMediaType, MAX_MEDIA_BYTES, r2Storage } from './_r2.js';
 import { requireSiteSession } from './_site-access.js';
@@ -14,7 +14,6 @@ export default async function handler(req, res) {
 
     if (body?.action === 'prepare') {
       await requireSiteSession(req);
-      verifyPassword(req);
       res.setHeader('Cache-Control', 'no-store');
       const r2 = r2Storage();
       if (!r2) return sendJson(res, 200, { provider: 'vercel' });
@@ -29,9 +28,8 @@ export default async function handler(req, res) {
     const jsonResponse = await handleUpload({
       body,
       request: req,
-      onBeforeGenerateToken: async (pathname, clientPayload, _multipart) => {
+      onBeforeGenerateToken: async (pathname) => {
         await requireSiteSession(req);
-        verifyPassword({ headers: { 'x-admin-password': clientPayload } });
         if (r2Storage()) throw new HttpError(409, 'Kho upload đã chuyển sang R2. Hãy tải lại trang.');
         if (!/^(avatars\/|milestones\/)/.test(pathname)) {
           throw new HttpError(400, 'Pathname không hợp lệ');

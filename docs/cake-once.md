@@ -4,9 +4,7 @@
 - Dấu `celebration/cake-once-v2.json` trên Blob được tạo với `allowOverwrite:false`.
   Chỉ máy tạo được dấu mới tự mở bánh kem; tất cả các máy khác không tự mở nữa.
 - Nút **Xem lại bánh kem & kỷ niệm** trên trang và nút trong panel luôn mở lại.
-- **Reset bánh kem** yêu cầu mật khẩu, được kiểm tra trên server bằng biến môi
-  trường `CAKE_RESET_PASSWORD`. Reset xóa dấu bằng ETag. Lần vào tiếp theo, chỉ
-  một máy nhận lượt tự mở mới. Mật khẩu không nằm trong mã JavaScript trình duyệt.
+- **Reset bánh kem** dùng phiên đăng nhập của web và yêu cầu xác nhận. Reset xóa dấu bằng ETag. Lần vào tiếp theo chỉ một máy nhận lượt tự mở mới.
 - Phim có nút xem lại từ đầu, không còn yêu cầu online hay khóa theo Redis.
 - Client không gửi heartbeat, beacon hoặc reset lên `/api/presence`. Endpoint cũ
   trả 410 mà không truy cập Blob/Redis, để các tab còn cache code cũ không tiêu

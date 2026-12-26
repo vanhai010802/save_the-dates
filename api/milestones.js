@@ -4,7 +4,6 @@ import {
   readData,
   readJsonBody,
   sendJson,
-  verifyPassword,
   writeData,
 } from './_lib.js';
 import { deleteR2Prefix, isR2MediaURL } from './_r2.js';
@@ -37,7 +36,6 @@ function sanitizeMilestone(input) {
 export default async function handler(req, res) {
   try {
     await requireSiteSession(req);
-    verifyPassword(req);
 
     if (req.method === 'POST') {
       const body = await readJsonBody(req);

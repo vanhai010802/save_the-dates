@@ -22,33 +22,29 @@ test('journey includes newly added dates, preserves media order and keeps each m
   assert.ok(updated.total > original.total);
 });
 
-test('journey password stays server-side and every unlock reads current data', async () => {
-  let password = 'kỷ niệm';
+test('opening the journey reads current data', async () => {
   let milestones = [];
   let reads = 0;
   const handler = createJourneyHandler(async () => {
     reads++;
     return { config: { ignored: 'unused' }, milestones };
-  }, () => password);
-  async function request(body, method = 'POST') {
+  });
+  async function request(method = 'POST') {
     const result = { headers: {} };
-    await handler({ method, body }, {
+    await handler({ method }, {
       status(value) { result.status = value; return this; },
       setHeader(name, value) { result.headers[name] = value; return this; },
       end(value) { result.data = JSON.parse(value); },
     });
     return result;
   }
-  assert.equal((await request({ password }, 'GET')).status, 405);
-  assert.equal((await request({ password: 'wrong' })).status, 401);
+  assert.equal((await request('GET')).status, 405);
   assert.equal(reads, 0);
-  const first = await request({ password });
+  const first = await request();
   assert.equal(first.status, 200);
   assert.equal(first.headers['Cache-Control'], 'no-store');
   assert.deepEqual(first.data, { config: {}, milestones: [] });
   milestones = [{ date: '2026-11-21' }];
-  assert.deepEqual((await request({ password })).data.milestones, milestones);
-  password = '';
-  assert.equal((await request({ password })).status, 503);
+  assert.deepEqual((await request()).data.milestones, milestones);
   assert.equal(reads, 2);
 });

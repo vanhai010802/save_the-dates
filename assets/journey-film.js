@@ -14,7 +14,6 @@ const clock = ms => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 
 export function bindJourneyFilm(button, backgroundAudio, disarmAutoplay, setMusicIcon) {
   const dialog = document.getElementById('journey-film');
   const form = dialog.querySelector('form');
-  const password = form.elements.password;
   const submit = form.querySelector('button[type="submit"]');
   const feedback = form.querySelector('[role="alert"]');
   const player = dialog.querySelector('.journey-player');
@@ -231,25 +230,22 @@ export function bindJourneyFilm(button, backgroundAudio, disarmAutoplay, setMusi
     disarmAutoplay();
     feedback.textContent = '';
     dialog.showModal();
-    password.focus();
+    form.requestSubmit();
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (loadRequest) return;
     const request = loadRequest = new AbortController();
-    submit.disabled = true;
-    feedback.textContent = '';
+    submit.hidden = true;
+    feedback.textContent = 'Đang tải phim…';
     try {
       const response = await fetch('/api/journey', {
         method: 'POST', cache: 'no-store', signal: request.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: password.value }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Chưa mở được phim.');
       const currentStory = await withMontageAssets(data);
       if (dialog.open && !request.signal.aborted) {
-        password.value = '';
         start(currentStory);
       }
     } catch (error) {
@@ -257,8 +253,8 @@ export function bindJourneyFilm(button, backgroundAudio, disarmAutoplay, setMusi
     } finally {
       if (loadRequest === request) {
         loadRequest = null;
-        submit.disabled = false;
-        if (!form.hidden) password.focus();
+        submit.hidden = false;
+        if (!form.hidden) submit.focus();
       }
     }
   });
@@ -280,8 +276,7 @@ export function bindJourneyFilm(button, backgroundAudio, disarmAutoplay, setMusi
   dialog.addEventListener('close', () => {
     loadRequest?.abort();
     loadRequest = null;
-    submit.disabled = false;
-    password.value = '';
+    submit.hidden = true;
     cancelAnimationFrame(frame);
     ++revision;
     removeVideo();

@@ -14,11 +14,11 @@ Use Node.js 18 or newer. Run `npm ci` and `npm run dev`, then open http://localh
 - `/our-story`: Counting Love, a dedicated **Kỷ niệm** section above **Hành trình yêu**, and the management drawer (pencil button). The only anniversary entry is **Kỷ niệm 6 tháng**, opening the existing film directly; its month count stays six independently of the general anniversary configuration.
 - `/admin` redirects to `/our-story`; the separate admin page was removed.
 
-The local preview reads the public existing website data, and edits only a temporary in-memory copy. The original drawer accepts `demo` in the local preview. Production uses the existing ADMIN_PASSWORD and Blob token.
+The local preview reads the public existing website data, and edits only a temporary in-memory copy. The management drawer uses the same login as the rest of the site.
 
 ## Anniversary film
 
-Neither page starts the automatic cake flow or shows the old cake replay/reset controls. On `/our-story`, select **Kỷ niệm 6 tháng** to play or replay the film directly. The management drawer no longer contains cake or reset buttons. The admin field remains a native password input: a visual overlay reveals only the newest typed character for one second, then masks it. Paste/autofill remain masked; blur and submit immediately mask the field. Incorrect entries remain available for correction. The standalone anniversary page retains its existing hero and film button.
+Neither page starts the automatic cake flow or shows the old cake replay/reset controls. On `/our-story`, select **Kỷ niệm 6 tháng** to play or replay the film directly. The management drawer no longer contains cake or reset buttons. The standalone anniversary page retains its existing hero and film button.
 
 Story data is read directly from its known original Blob JSON URL. During a 403 block, the site renders a clearly labelled partial, read-only backup. Once unblocked, reloading reads original metadata and image URLs without importing a partial backup over the original. See [cake-once.md](cake-once.md).
 

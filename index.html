@@ -14,8 +14,8 @@
    SETUP:
      1. Push lên GitHub → Vercel import project.
      2. Storage → Create Blob store → connect to project.
-     3. Settings → Env Vars → ADMIN_PASSWORD = <mật khẩu admin>.
-     4. Deploy → mở URL Vercel → click ✏️ (góc dưới phải) → nhập pass
+     3. Cấu hình SITE_PASSWORD_HASH và SITE_SESSION_SECRET.
+     4. Đăng nhập vào web → click ✏️ (góc dưới phải)
         → tab "Cặp đôi" để điền config + tab "Thêm mốc" để tạo timeline.
    Spec: docs/superpowers/specs/2026-04-27-vercel-blob-migration-design.md
   ================================================================
@@ -408,35 +408,6 @@
     .music-toggle:hover { transform: scale(1.08); }
     .music-toggle[hidden] { display: none; }
 
-    /* === Modal mật khẩu === */
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(22,10,22,0.55);
-      backdrop-filter: blur(4px); z-index: 1000;
-      display: flex; align-items: center; justify-content: center; padding: 20px;
-    }
-    .modal-backdrop[hidden] { display: none; }
-    .modal-card {
-      background: white; border-radius: 20px; padding: 28px 26px;
-      box-shadow: var(--shadow-lg); max-width: 380px; width: 100%;
-    }
-    .modal-card h3 { color: var(--coral); margin-bottom: 14px; font-size: 1.15rem; }
-    .modal-card input[type="password"],
-    .modal-card input[type="text"],
-    .modal-card input[type="date"],
-    .modal-card textarea {
-      width: 100%; padding: 10px 14px; border: 2px solid #ffd5e0; border-radius: 10px;
-      font-family: inherit; font-size: 0.95rem; outline: none;
-      transition: border-color 0.2s;
-    }
-    .modal-card input:focus, .modal-card textarea:focus { border-color: var(--coral); }
-    .password-field { position: relative; }
-    .modal-card .password-field input, .password-preview { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 16px; line-height: 1.5; letter-spacing: .12em; }
-    .password-field input { caret-color: var(--ink); }
-    .password-field input.password-peek-ready { color: transparent; -webkit-text-fill-color: transparent; }
-    .password-preview { position: absolute; inset: 0; padding: 10px 14px; border: 2px solid transparent; border-radius: 10px; overflow: hidden; pointer-events: none; color: var(--ink); white-space: pre; }
-    .password-preview[hidden] { display: none; }
-    .password-preview > span { display: block; }
-    .modal-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
     .btn {
       padding: 10px 18px; border: none; border-radius: 10px; font-family: inherit;
       font-weight: 600; cursor: pointer; font-size: 0.92rem; transition: opacity 0.2s, background 0.2s;
@@ -793,23 +764,6 @@
     Chưa có dữ liệu — click ✏️ ở góc dưới phải để thiết lập
   </div>
 
-  <!-- Password modal -->
-  <div class="modal-backdrop" id="auth-modal" hidden>
-    <div class="modal-card">
-      <h3>Nhập mật khẩu admin</h3>
-      <form id="auth-form">
-        <div class="password-field">
-          <input type="password" id="auth-pass" aria-label="Mật khẩu admin" autocomplete="current-password" autocapitalize="none" spellcheck="false" autofocus>
-          <span class="password-preview" id="auth-pass-preview" aria-hidden="true" hidden><span></span></span>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" id="auth-cancel">Đóng</button>
-          <button type="submit" class="btn btn-primary" id="auth-submit">Mở khóa</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- Admin drawer -->
   <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
   <aside class="drawer" id="drawer" hidden aria-label="Quản lý">
@@ -824,7 +778,6 @@
     </div>
     <div class="drawer-body" id="drawer-body"></div>
     <div class="drawer-foot">
-      <button class="btn btn-ghost" id="drawer-logout">Đăng xuất</button>
       <button class="btn btn-danger" id="drawer-relock">Khóa lại trang</button>
     </div>
   </aside>
@@ -835,11 +788,9 @@
       <h2 id="journey-film-title">Cả hành trình của chúng mình</h2>
       <button type="button" class="journey-close" aria-label="Đóng phim">×</button>
     </header>
-    <form class="journey-password-form">
-      <label for="journey-password">Mật khẩu mở phim</label>
-      <input type="password" id="journey-password" name="password" autocomplete="current-password" required maxlength="256" autofocus>
+    <form class="journey-loading">
       <p role="alert"></p>
-      <button type="submit">Mở phim</button>
+      <button type="submit" hidden>Thử lại</button>
     </form>
     <div class="journey-player" hidden>
       <div class="journey-stage">
@@ -862,7 +813,6 @@
   <script type="module">
     import { createMemoryFilm } from '/assets/memory-film.js';
     import { bindJourneyFilm } from '/assets/journey-film.js';
-    import { passwordPeek } from '/assets/password-peek.js';
     import { withMontageAssets } from '/assets/montage-data.js';
     import { setOptimizedImageSource } from '/assets/image-delivery.js';
     import { mountChristmasEffects } from '/assets/christmas-effects.js';
@@ -958,23 +908,6 @@
       state.unlocked_at = json.unlocked_at || null;
     }
 
-    // ============== ADMIN AUTH ==============
-    const PASS_KEY = 'admin_pw';
-    function getPass() { return sessionStorage.getItem(PASS_KEY) || ''; }
-    function setPass(p) { sessionStorage.setItem(PASS_KEY, p); }
-    function clearPass() { sessionStorage.removeItem(PASS_KEY); }
-
-    async function verifyPasswordAttempt(password) {
-      const res = await fetch('/api/auth', {
-        method: 'POST',
-        headers: { 'x-admin-password': password },
-      });
-      if (res.status === 200) return true;
-      if (res.status === 401) return false;
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `auth failed: ${res.status}`);
-    }
-
     // ============== MEDIA UPLOAD ==============
     let _blobClient = null;
     async function getBlobClient() {
@@ -983,8 +916,6 @@
       return _blobClient;
     }
     async function uploadMedia(file, pathname, onProgress) {
-      const pass = getPass();
-      if (!pass) throw new Error('Chưa đăng nhập');
       // iOS có thể trả file.type rỗng cho ảnh HEIC từ camera roll.
       let contentType = file.type;
       if (!contentType) {
@@ -998,7 +929,7 @@
       }
       const response = await fetch('/api/blob-upload', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-admin-password': pass },
+        headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ action: 'prepare', pathname, contentType, size: file.size }),
       });
       const uploadInfo = await response.json().catch(() => ({}));
@@ -1031,7 +962,6 @@
         access: 'public',
         handleUploadUrl: '/api/blob-upload',
         contentType,
-        clientPayload: pass,
         onUploadProgress: ({ percentage }) => onProgress?.(percentage),
       });
       return { url: result.url, contentType };
@@ -1211,44 +1141,13 @@
 
     // ============== ADMIN UI ==============
     const adminFab = document.getElementById('admin-fab');
-    const authModal = document.getElementById('auth-modal');
-    const authForm = document.getElementById('auth-form');
-    const authPass = document.getElementById('auth-pass');
-    const maskAuthPass = passwordPeek(authPass, document.getElementById('auth-pass-preview'));
-    const authCancel = document.getElementById('auth-cancel');
-    const authSubmit = document.getElementById('auth-submit');
     const drawer = document.getElementById('drawer');
     const drawerBackdrop = document.getElementById('drawer-backdrop');
     const drawerClose = document.getElementById('drawer-close');
-    const drawerLogout = document.getElementById('drawer-logout');
     const drawerTabs = document.querySelectorAll('.drawer-tab');
     const drawerBody = document.getElementById('drawer-body');
 
-    adminFab.addEventListener('click', () => {
-      if (getPass()) { openDrawer(); return; }
-      authPass.value = '';
-      maskAuthPass();
-      authModal.hidden = false;
-      setTimeout(() => authPass.focus(), 0);
-    });
-    authCancel.addEventListener('click', () => { authModal.hidden = true; });
-    authForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const pass = authPass.value;
-      if (!pass) return;
-      authSubmit.disabled = true;
-      try {
-        const ok = await verifyPasswordAttempt(pass);
-        if (!ok) { showToast('Sai mật khẩu', true); authPass.focus(); return; }
-        setPass(pass);
-        authModal.hidden = true;
-        openDrawer();
-      } catch (err) {
-        showToast(err.message || 'Lỗi xác thực', true);
-      } finally {
-        authSubmit.disabled = false;
-      }
-    });
+    adminFab.addEventListener('click', openDrawer);
 
     function openDrawer() {
       drawer.hidden = false;
@@ -1263,7 +1162,6 @@
     }
     drawerClose.addEventListener('click', closeDrawer);
     drawerBackdrop.addEventListener('click', closeDrawer);
-    drawerLogout.addEventListener('click', () => { clearPass(); closeDrawer(); });
     drawerTabs.forEach(b => b.addEventListener('click', () => activateTab(b.dataset.tab)));
 
     function activateTab(name) {
@@ -1367,7 +1265,7 @@
         btn.textContent = 'Đang lưu config…';
         const res = await fetch('/api/config', {
           method: 'POST',
-          headers: { 'x-admin-password': getPass(), 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json' },
           body: JSON.stringify(patch),
         });
         if (!res.ok) {
@@ -1529,7 +1427,7 @@
         btn.textContent = 'Đang lưu mốc…';
         const res = await fetch('/api/milestones', {
           method: 'POST',
-          headers: { 'x-admin-password': getPass(), 'content-type': 'application/json' },
+          headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ id, emoji, date, title, description, media }),
         });
         if (!res.ok) {
@@ -1590,7 +1488,6 @@
       try {
         const res = await fetch(`/api/milestones?id=${encodeURIComponent(id)}`, {
           method: 'DELETE',
-          headers: { 'x-admin-password': getPass() },
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));
@@ -1867,7 +1764,6 @@
       try {
         const res = await fetch('/api/unlock', {
           method: 'DELETE',
-          headers: { 'x-admin-password': getPass() },
         });
         if (!res.ok) {
           const err = await res.json().catch(() => ({}));

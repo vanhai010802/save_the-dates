@@ -1,14 +1,7 @@
 import { head, put, del, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob-state';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
-import { HttpError } from './_lib.js';
+import { randomUUID } from 'node:crypto';
 
 export const CAKE_MARKER = 'celebration/cake-once-v2.json';
-
-export function verifyCakePassword(value, expected = process.env.CAKE_RESET_PASSWORD) {
-  if (!expected) throw new HttpError(503, 'Chưa cấu hình mật khẩu reset bánh kem.');
-  const a=Buffer.from(String(value || '')), b=Buffer.from(expected);
-  if (a.length!==b.length || !timingSafeEqual(a,b)) throw new HttpError(401, 'Mật khẩu reset bánh kem không đúng.');
-}
 
 export function createCakeStore({ headBlob=head, putBlob=put, deleteBlob=del }={}) {
   async function marker() {

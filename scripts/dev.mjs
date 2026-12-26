@@ -60,7 +60,7 @@ let snapshot;
 const previewJourney = createJourneyHandler(async () => {
   snapshot ??= await loadStorySnapshot();
   return snapshot;
-}, () => 'demo-hanh-trinh');
+});
 async function loadStorySnapshot() {
   try {
     const response=await fetch('https://savethedates.vercel.app/api/data',{headers:{cookie:`__Host-story_session=${await issueSiteSession()}`},signal:AbortSignal.timeout(8000)});
@@ -118,7 +118,6 @@ createServer(async(req,res)=>{
       try{
         const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks).toString());
         if(body.action==='reset'){
-          if(req.headers['x-cake-password']!=='6thang'){res.writeHead(401);res.end(JSON.stringify({error:'Sai mật khẩu reset.'}));return;}
           cakeClaimed=false;res.end(JSON.stringify({ok:true}));return;
         }
         if(body.action!=='claim')throw Error('Invalid action');
@@ -136,7 +135,6 @@ createServer(async(req,res)=>{
       }
       return;
     }
-    if(req.headers['x-admin-password']!=='demo'){res.writeHead(401);res.end(JSON.stringify({error:'Bản xem thử: dùng mật khẩu demo. Các thay đổi chỉ lưu tạm trên máy.'}));return;}
     if(url.pathname==='/api/auth' && req.method==='POST'){res.end('{"ok":true}');return;}
     if(!snapshot){res.writeHead(503);res.end('{"error":"Hãy tải lại trang để đọc dữ liệu trước."}');return;}
     if(url.pathname==='/api/demo-upload' && req.method==='POST'){

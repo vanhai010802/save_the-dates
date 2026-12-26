@@ -1,4 +1,4 @@
-import { createCakeStore, verifyCakePassword } from './_cake.js';
+import { createCakeStore } from './_cake.js';
 import { readJsonBody, sendJson, handleError, HttpError } from './_lib.js';
 import { requireSiteSession } from './_site-access.js';
 const store=createCakeStore();
@@ -10,7 +10,6 @@ export default async function handler(req,res) {
     if(req.method!=='POST')throw new HttpError(405,'Method not allowed');
     const body=await readJsonBody(req);
     if(body.action==='reset'){
-      verifyCakePassword(req.headers['x-cake-password']);
       return sendJson(res,200,await store.reset());
     }
     if(body.action!=='claim')throw new HttpError(400,'Thao tác không hợp lệ.');

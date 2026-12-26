@@ -19,7 +19,7 @@ Website vẫn chạy trên `savethedates.vercel.app`. Trình duyệt upload tr�
 ]
 ```
 
-4. Thêm `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` vào **Vercel → Project Settings → Environment Variables → Production**. Điền giá trị vào `.env.local` nếu sẽ chạy script chuyển ảnh từ máy này. Giữ `ADMIN_PASSWORD`, cấu hình Redis và `BLOB_READ_WRITE_TOKEN` hiện có cho chức năng quản trị và các phần còn dùng Blob.
+4. Thêm `R2_ACCOUNT_ID`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` vào **Vercel → Project Settings → Environment Variables → Production**. Điền giá trị vào `.env.local` nếu sẽ chạy script chuyển ảnh từ máy này. Giữ cấu hình Redis và `BLOB_READ_WRITE_TOKEN` hiện có cho chức năng quản trị và các phần còn dùng Blob.
 5. Deploy bản code mới lên project Vercel hiện có. Trong **Quản trị**, upload thử ảnh hoặc video, tải lại trang và xác nhận tệp xuất hiện trong R2. Cả bốn biến R2 để trống sẽ dùng Vercel Blob cho lượt upload mới. Các đường dẫn R2 đã lưu cần cấu hình R2 để tiếp tục hoạt động.
 
 Tài liệu Cloudflare về [CORS](https://developers.cloudflare.com/r2/buckets/cors/) và [URL ký sẵn](https://developers.cloudflare.com/r2/api/s3/presigned-urls/).

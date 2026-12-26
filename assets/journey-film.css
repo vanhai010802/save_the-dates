@@ -22,15 +22,11 @@
 }
 .journey-film button:focus-visible, .journey-film input:focus-visible { outline: 2px solid #ffbbcf; outline-offset: 2px; }
 .journey-film .journey-close { flex: none; font-size: 1.4rem; }
-.journey-password-form { display: grid; gap: 12px; padding: 8px 4px 4px; }
-.journey-password-form input {
-  width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid #a36d82; border-radius: 10px;
-  color: #fff1f6; background: #150e16; font: inherit; font-size: 1rem;
-}
-.journey-password-form button[type="submit"] { background: #b92e57; border-color: transparent; font-weight: 700; }
-.journey-password-form button:disabled { opacity: .6; cursor: wait; }
-.journey-password-form [role="alert"] { color: #ffd7e3; font-size: .9rem; }
-.journey-password-form [role="alert"]:empty { display: none; }
+.journey-loading { display: grid; gap: 12px; padding: 8px 4px 4px; }
+.journey-loading button[type="submit"] { background: #b92e57; border-color: transparent; font-weight: 700; }
+.journey-loading button:disabled { opacity: .6; cursor: wait; }
+.journey-loading [role="alert"] { color: #ffd7e3; font-size: .9rem; }
+.journey-loading [role="alert"]:empty { display: none; }
 .journey-stage {
   position: relative; isolation: isolate; overflow: hidden; margin: auto;
   width: min(100%, 400px, calc((100dvh - 168px) * .5625)); aspect-ratio: 9 / 16;

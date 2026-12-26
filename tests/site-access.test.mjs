@@ -9,6 +9,7 @@ import unlock from '../api/unlock.js';
 import config from '../api/config.js';
 import milestones from '../api/milestones.js';
 import media from '../api/media.js';
+import cake from '../api/cake.js';
 import journey from '../api/journey.js';
 import upload from '../api/blob-upload.js';
 import { checkSitePassword, issueSiteSession, verifySiteSession, siteCookie, safeReturnPath, SESSION_SECONDS } from '../server/site-session.js';
@@ -93,7 +94,7 @@ test('data, unlock and admin APIs independently require a viewer session before 
   const oldFetch = globalThis.fetch;
   globalThis.fetch = async () => { throw Error('must not read any storage before login'); };
   try {
-    for (const handler of [data, adminAuth, unlock, config, milestones, media, journey]) {
+    for (const handler of [data, adminAuth, unlock, config, milestones, media, journey, cake]) {
       const res = response(); await handler({method:'POST',headers:{'x-admin-password':'anything'}}, res);
       assert.equal(res.statusCode, 401);
       assert.equal(res.data.code, 'SITE_LOGIN_REQUIRED');
@@ -102,7 +103,7 @@ test('data, unlock and admin APIs independently require a viewer session before 
     }
     const result = response();
     await upload({method:'POST',headers:{'x-admin-password':'anything'},body:{action:'prepare'}},result);
-    assert.equal(result.statusCode, 401, 'R2 upload authorization requires a viewer session as well as admin');
+    assert.equal(result.statusCode, 401, 'R2 upload authorization requires a viewer session');
   } finally { globalThis.fetch = oldFetch; }
 });
 

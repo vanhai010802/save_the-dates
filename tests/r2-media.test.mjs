@@ -9,7 +9,7 @@ let viewerCookie;
 
 async function request(handler, overrides) {
   const result = { headers: {} };
-  await handler({ method: 'POST', headers: { 'x-admin-password': 'test-password', cookie:viewerCookie }, ...overrides }, {
+  await handler({ method: 'POST', headers: { cookie:viewerCookie }, ...overrides }, {
     status(code) { result.status = code; return this; },
     setHeader(name, value) { result.headers[name] = value; return this; },
     end(body) { result.body = body ? JSON.parse(body) : undefined; },
@@ -21,7 +21,6 @@ test('R2 upload requires admin and signs the exact type, size, and a unique key'
   const env = {
     LOGIN_KEY: 'test-only-viewer-password',
     SITE_SESSION_SECRET: 'test-only-session-key-with-at-least-32-bytes',
-    ADMIN_PASSWORD: 'test-password',
     R2_ACCOUNT_ID: 'a'.repeat(32),
     R2_BUCKET: 'test-bucket',
     R2_ACCESS_KEY_ID: 'test-id',

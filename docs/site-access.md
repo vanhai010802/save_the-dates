@@ -30,8 +30,7 @@ Routing middleware runs before static resources and supports session checks:
 - `npm run access:setup` preserves existing credentials. To intentionally change
   the password, run `npm run access:setup -- --rotate`. Updating either the password
   or the signing secret revokes existing sessions after redeployment.
-- The viewer password grants viewing only. Administration still additionally
-  requires the existing `ADMIN_PASSWORD`.
+- Everyone signed in can edit the story, upload media, play the journey and reset the cake. There are no additional passwords.
 
 Do not save the password or session token in localStorage, sessionStorage,
 browser JS, checked-in files, `vercel.json`, or variables with public prefixes.
@@ -61,7 +60,7 @@ counter shares the limit across all instances. Without Redis the limit is
 per process; the generated password has 128 bits of randomness and should be
 kept rather than replaced with a short PIN.
 
-Blob upload token issuance requires both viewer session and admin password.
+Blob upload token issuance requires a valid site session.
 Vercel's signed upload callbacks remain available without a browser cookie and
 are authenticated by the Blob SDK.
 
@@ -70,6 +69,8 @@ are authenticated by the Blob SDK.
 Run `npm run access:setup`, then `npm run dev`. The preview binds to 127.0.0.1;
 set `PORT` to choose another port. It runs the same middleware and real login
 handler as production. Its admin demo edits still remain in memory.
+
+## Historical deployment checks before the single-password change
 
 Checks: all 38 tests in `npm test` and `npm run build` pass. Local browser checks
 are in the ignored `.preview/site-access-qa.mjs`; only local story metadata is

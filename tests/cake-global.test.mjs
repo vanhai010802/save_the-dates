@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BlobNotFoundError } from '@vercel/blob-state';
-import { createCakeStore, verifyCakePassword, CAKE_MARKER } from '../api/_cake.js';
+import { createCakeStore, CAKE_MARKER } from '../api/_cake.js';
 
 test('simultaneous devices get exactly one global automatic cake; reset reopens once',async()=>{
   let saved=null,writes=0,deletes=0;
@@ -22,12 +22,6 @@ test('simultaneous devices get exactly one global automatic cake; reset reopens 
   await store.reset();assert.equal(deletes,1);
   assert.equal((await store.claim()).show,true);
   assert.equal((await store.claim()).show,false);assert.equal(writes,2);
-});
-
-test('reset password is checked on the server',()=>{
-  assert.throws(()=>verifyCakePassword('wrong','6thang'),error=>error.status===401);
-  assert.throws(()=>verifyCakePassword('','6thang'),error=>error.status===401);
-  assert.doesNotThrow(()=>verifyCakePassword('6thang','6thang'));
 });
 
 test('blocked storage never grants a fake local automatic claim',async()=>{

@@ -1,5 +1,5 @@
 import {
-  verifyPassword, readData, writeData, readJsonBody,
+  readData, writeData, readJsonBody,
   sendJson, handleError, HttpError,
 } from './_lib.js';
 import { requireSiteSession } from './_site-access.js';
@@ -18,7 +18,6 @@ export default async function handler(req, res) {
     if (req.method !== 'POST') {
       throw new HttpError(405, 'Method not allowed');
     }
-    verifyPassword(req);
     const body = await readJsonBody(req);
     if ('background_theme' in body && !['classic', 'christmas'].includes(body.background_theme)) {
       throw new HttpError(400, 'Hiệu ứng nền không hợp lệ.');
